@@ -38,6 +38,14 @@ jobs:
       - name: Check xtool setup
         run: |
           xtool setup --help || true
+      - name: Patch Swift 6.3 compatibility
+        working-directory: source/ios-native
+        run: |
+          set -eux
+          FILE=Sources/LXMusicIOSNative/TokenDedupe.swift
+          grep -n 'init(store: any TokenDedupeStore? = nil)' "$FILE"
+          perl -pi -e 's/init\(store: any TokenDedupeStore\? = nil\)/init(store: (any TokenDedupeStore)? = nil)/' "$FILE"
+          grep -n 'init(store:' "$FILE"
       - name: Build
         working-directory: source/ios-native
         run: |
