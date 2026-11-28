@@ -1,4 +1,4 @@
-﻿name: Build unsigned iOS IPA
+name: Build unsigned iOS IPA
 on:
   workflow_dispatch:
   push:
@@ -9,20 +9,19 @@ concurrency:
 permissions:
   contents: read
 env:
-  REPO_COMMIT: 1b41804
+  REPO_COMMIT: 1b41804f5e15bd648a17d1d8554eff524aaa7208
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Checkout build runner
         uses: actions/checkout@v4
       - name: Checkout LX Music iOS source
         run: |
-          git clone --depth 1 https://github.com/3502408704/LXMusic-iOS.git source
+          git clone https://github.com/3502408704/LXMusic-iOS.git source
           cd source
-          git fetch --depth 1 origin "$REPO_COMMIT"
-          git checkout FETCH_HEAD
+          git checkout "$REPO_COMMIT"
           git rev-parse HEAD
       - name: Show Xcode and SDK
         run: |
@@ -32,33 +31,34 @@ jobs:
           xcrun swift --version
       - name: Install xtool
         run: |
+          set -eux
           curl -fL "https://github.com/xtool-org/xtool/releases/download/2.0.0-beta.2/xtool.app.zip" -o xtool.app.zip
           unzip -q xtool.app.zip
-          ls -la
-          find . -maxdepth 3 -name xtool -type f -print
-          XT=$(find . -maxdepth 4 -type f -name xtool -perm -111 | head -n 1)
-          if [ -z "$XT" ]; then XT=$(find . -maxdepth 4 -type f -name xtool | head -n 1); fi
+          XT=$(find . -type f -name xtool -perm -111 | head -n 1)
+          if [ -z "$XT" ]; then XT=$(find . -type f -name xtool | head -n 1); fi
+          test -n "$XT"
           chmod +x "$XT"
           sudo cp "$XT" /usr/local/bin/xtool
           xtool --version
-      - name: Configure xtool
+      - name: Check xtool setup
         run: |
-          xtool setup --help
+          xtool setup --help || true
       - name: Build
         working-directory: source/ios-native
         run: |
           set -o pipefail
           xtool dev build -c release 2>&1 | tee build.log
       - name: Inspect build output
+        if: always()
         run: |
-          set -eux
-          find source/ios-native -maxdepth 5 -type d -name '*.app' -print
-          find source/ios-native -maxdepth 6 -type f \( -name '*.ipa' -o -name '*.app' -o -name '*.dylib' \) -print | head -n 50
+          find source -maxdepth 8 -type d -name '*.app' -print || true
+          find source -maxdepth 8 -type f -name '*.ipa' -print || true
       - name: Package unsigned IPA
         run: |
           set -eux
-          APP=$(find source/ios-native -maxdepth 6 -type d -name '*.app' | head -n 1)
+          APP=$(find source/ios-native -type d -name '*.app' | head -n 1)
           test -n "$APP"
+          rm -rf payload
           mkdir -p payload/Payload
           cp -R "$APP" payload/Payload/
           cd payload
