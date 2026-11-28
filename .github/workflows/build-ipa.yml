@@ -43,14 +43,13 @@ jobs:
         run: |
           set -eux
           FILE=Sources/LXMusicIOSNative/TokenDedupe.swift
-          grep -n 'init(store: any TokenDedupeStore? = nil)' "$FILE"
           perl -pi -e 's/init\(store: any TokenDedupeStore\? = nil\)/init(store: (any TokenDedupeStore)? = nil)/' "$FILE"
           grep -n 'init(store:' "$FILE"
       - name: Build
         working-directory: source/ios-native
         run: |
           set -o pipefail
-          xtool dev build -c release 2>&1 | tee build.log
+          xtool dev build 2>&1 | tee build.log
       - name: Inspect build output
         if: always()
         run: |
