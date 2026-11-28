@@ -47,6 +47,25 @@ jobs:
           ID=$(plutil -extract CFBundleIdentifier raw /Library/Developer/Toolchains/swift-6.4.1-RELEASE.xctoolchain/Info.plist)
           echo "TOOLCHAINS=$ID" >> "$GITHUB_ENV"
           xcrun swift --version
+      - name: Fix localized app name
+        working-directory: source/ios-native
+        run: |
+          set -eux
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          p = Path("InfoPlist.plist")
+          data = plistlib.loads(p.read_bytes())
+          data["CFBundleDisplayName"] = "\u6d1b\u96ea\u97f3\u4e50"
+          docs = data.get("CFBundleDocumentTypes", [])
+          if len(docs) >= 1:
+              docs[0]["CFBundleTypeName"] = "\u97f3\u9891"
+          if len(docs) >= 2:
+              docs[1]["CFBundleTypeName"] = "LX \u97f3\u6e90\u811a\u672c"
+          p.write_bytes(plistlib.dumps(data, sort_keys=False))
+          print(data["CFBundleDisplayName"])
+          print([d.get("CFBundleTypeName") for d in docs])
+          PY
       - name: Patch Swift 6.3 compatibility
         working-directory: source/ios-native
         run: |
