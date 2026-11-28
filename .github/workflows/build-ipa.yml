@@ -32,16 +32,8 @@ jobs:
       - name: Install xtool
         run: |
           set -eux
-          curl -fL "https://github.com/xtool-org/xtool/releases/download/1.24.0/xtool.app.zip" -o xtool.app.zip
-          unzip -q xtool.app.zip
-          XT=$(find . -type f -name xtool -perm -111 | head -n 1)
-          if [ -z "$XT" ]; then XT=$(find . -type f -name xtool | head -n 1); fi
-          test -n "$XT"
-          chmod +x "$XT"
-          rm -rf /Applications/xtool.app
-          sudo cp -R xtool.app /Applications/xtool.app
-          sudo mkdir -p /usr/local/bin
-          sudo ln -sf /Applications/xtool.app/Contents/MacOS/xtool /usr/local/bin/xtool
+          brew install xtool-org/tap/xtool
+          which xtool
           xtool --version
       - name: Check xtool setup
         run: |
