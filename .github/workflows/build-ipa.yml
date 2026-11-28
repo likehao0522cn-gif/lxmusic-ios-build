@@ -38,6 +38,15 @@ jobs:
       - name: Check xtool setup
         run: |
           xtool setup --help || true
+      - name: Install Swift 6.4.1 toolchain
+        run: |
+          set -eux
+          curl -fL --retry 3 "https://download.swift.org/swift-6.4.1-release/xcode/swift-6.4.1-RELEASE/swift-6.4.1-RELEASE-osx.pkg" -o swift.pkg
+          ls -lh swift.pkg
+          sudo installer -pkg swift.pkg -target /
+          ID=$(plutil -extract CFBundleIdentifier raw /Library/Developer/Toolchains/swift-6.4.1-RELEASE.xctoolchain/Info.plist)
+          echo "TOOLCHAINS=$ID" >> "$GITHUB_ENV"
+          xcrun swift --version
       - name: Patch Swift 6.3 compatibility
         working-directory: source/ios-native
         run: |
@@ -49,7 +58,7 @@ jobs:
         working-directory: source/ios-native
         run: |
           set -o pipefail
-          xtool dev build 2>&1 | tee build.log
+          xtool dev build -c release 2>&1 | tee build.log
       - name: Inspect build output
         if: always()
         run: |
